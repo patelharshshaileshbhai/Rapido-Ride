@@ -1,0 +1,298 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  CAPTAIN
+  ADMIN
+  SUPPORT
+}
+
+enum CaptainStatus {
+  OFFLINE
+  ONLINE
+  ON_TRIP
+  BLOCKED
+}
+
+enum TripStatus {
+  REQUESTED
+  SEARCHING
+  ACCEPTED
+  ARRIVED
+  STARTED
+  COMPLETED
+  CANCELLED
+  TIMEOUT
+  PAYMENT_PENDING
+  PAID
+}
+
+enum PaymentMode {
+  CASH
+  WALLET
+  ONLINE
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  REFUNDED
+}
+
+model User {
+  id             String   @id @default(uuid())
+  phone          String   @unique
+  email          String?  @unique
+  name           String?
+  profilePicture String?
+  rating         Float    @default(5.0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  wallet           Wallet?
+  trips            Trip[]
+  ratingsGiven     Rating[]
+  reviewsGiven     Review[]
+  supportTickets   SupportTicket[]
+  referrals        Referral[]        @relation("Referrer")
+  referredBy       Referral?         @relation("Referee")
+  notificationLogs NotificationLog[]
+  auditLogs        AuditLog[]
+
+  @@index([phone])
+}
+
+model Captain {
+  id             String        @id @default(uuid())
+  phone          String        @unique
+  email          String?       @unique
+  name           String?
+  profilePicture String?
+  isVerified     Boolean       @default(false)
+  status         CaptainStatus @default(OFFLINE)
+  rating         Float         @default(5.0)
+
+  currentLat         Float?
+  currentLng         Float?
+  lastLocationUpdate DateTime?
+
+  vehicle         Vehicle?
+  trips           Trip[]
+  locationHistory LocationHistory[]
+  ratingsReceived Rating[]
+  reviewsReceived Review[]
+
+  wallet    Wallet?
+  auditLogs AuditLog[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+  @@index([currentLat, currentLng]) // Basic geo index
+}
+
+model Vehicle {
+  id          String  @id @default(uuid())
+  captainId   String  @unique
+  captain     Captain @relation(fields: [captainId], references: [id])
+  plateNumber String  @unique
+  model       String
+  color       String?
+  type        String  @default("BIKE") // BIKE, AUTO, CAR
+  rcImage     String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model LocationHistory {
+  id        String   @id @default(uuid())
+  captainId String
+  captain   Captain  @relation(fields: [captainId], references: [id])
+  lat       Float
+  lng       Float
+  timestamp DateTime @default(now())
+
+  @@index([captainId, timestamp])
+}
+
+model Wallet {
+  id        String   @id @default(uuid())
+  balance   Float    @default(0.0)
+  currency  String   @default("INR")
+  userId    String?  @unique
+  user      User?    @relation(fields: [userId], references: [id])
+  captainId String?  @unique
+  captain   Captain? @relation(fields: [captainId], references: [id])
+
+  transactions WalletTransaction[]
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+}
+
+model WalletTransaction {
+  id          String   @id @default(uuid())
+  walletId    String
+  wallet      Wallet   @relation(fields: [walletId], references: [id])
+  amount      Float
+  type        String // CREDIT, DEBIT
+  reason      String? // TRIP_PAYMENT, REFUND, TOPUP
+  referenceId String?
+  createdAt   DateTime @default(now())
+}
+
+model Trip {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  captainId String?
+  captain   Captain? @relation(fields: [captainId], references: [id])
+
+  pickupLat     Float
+  pickupLng     Float
+  pickupAddress String?
+
+  dropLat     Float
+  dropLng     Float
+  dropAddress String?
+
+  status TripStatus @default(REQUESTED)
+
+  distance      Float? // in meters
+  estimatedTime Int? // in seconds
+  estimatedFare Float?
+  actualFare    Float?
+
+  startTime DateTime?
+  endTime   DateTime?
+
+  cancellationReason String?
+  paymentId          String?
+
+  events  TripEvent[]
+  payment Payment?
+  rating  Rating?
+  review  Review?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([captainId])
+  @@index([status])
+}
+
+model TripEvent {
+  id        String     @id @default(uuid())
+  tripId    String
+  trip      Trip       @relation(fields: [tripId], references: [id])
+  status    TripStatus
+  lat       Float?
+  lng       Float?
+  timestamp DateTime   @default(now())
+}
+
+model Payment {
+  id            String        @id @default(uuid())
+  tripId        String        @unique
+  trip          Trip          @relation(fields: [tripId], references: [id])
+  amount        Float
+  currency      String        @default("INR")
+  mode          PaymentMode
+  status        PaymentStatus @default(PENDING)
+  transactionId String? // Gateway ID
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Rating {
+  id        String  @id @default(uuid())
+  tripId    String  @unique
+  trip      Trip    @relation(fields: [tripId], references: [id])
+  userId    String
+  user      User    @relation(fields: [userId], references: [id])
+  captainId String
+  captain   Captain @relation(fields: [captainId], references: [id])
+
+  userRating    Float? // Rating given by user to captain
+  captainRating Float? // Rating given by captain to user
+
+  createdAt DateTime @default(now())
+}
+
+model Review {
+  id        String  @id @default(uuid())
+  tripId    String  @unique
+  trip      Trip    @relation(fields: [tripId], references: [id])
+  userId    String
+  user      User    @relation(fields: [userId], references: [id])
+  captainId String
+  captain   Captain @relation(fields: [captainId], references: [id])
+
+  comment String?
+
+  createdAt DateTime @default(now())
+}
+
+model SurrogatePricing {
+  id          String    @id @default(uuid())
+  zoneName    String
+  multiplier  Float     @default(1.0)
+  activeUntil DateTime?
+  createdAt   DateTime  @default(now())
+}
+
+model SupportTicket {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  subject     String
+  description String
+  status      String   @default("OPEN") // OPEN, CLOSED, PENDING
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Referral {
+  id         String   @id @default(uuid())
+  referrerId String
+  referrer   User     @relation("Referrer", fields: [referrerId], references: [id])
+  refereeId  String   @unique
+  referee    User     @relation("Referee", fields: [refereeId], references: [id])
+  code       String
+  status     String   @default("PENDING") // PENDING, SUCCESS
+  createdAt  DateTime @default(now())
+}
+
+model NotificationLog {
+  id       String   @id @default(uuid())
+  userId   String?
+  user     User?    @relation(fields: [userId], references: [id])
+  type     String // PUSH, SMS, EMAIL
+  title    String?
+  body     String
+  medatada Json?
+  sentAt   DateTime @default(now())
+}
+
+model AuditLog {
+  id          String   @id @default(uuid())
+  action      String
+  entityId    String
+  entityType  String
+  performedBy String // User ID or Admin ID
+  user        User?    @relation(fields: [performedBy], references: [id], map: "AuditUser")
+  captain     Captain? @relation(fields: [performedBy], references: [id], map: "AuditCaptain")
+  details     Json?
+  createdAt   DateTime @default(now())
+}
