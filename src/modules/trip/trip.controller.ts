@@ -5,6 +5,24 @@ import { BadRequestError } from '../../utils/errors';
 export class TripController {
 
     // USER
+    static async estimateRide(req: Request, res: Response, next: NextFunction) {
+        try {
+            const { pickupLat, pickupLng, dropLat, dropLng } = req.body;
+            if (!pickupLat || !pickupLng || !dropLat || !dropLng) {
+                // Mock behavior if coordinates missing (for purely text-based flow requests if needed, but let's enforce coord for now or mock in frontend)
+                // throw new BadRequestError('Coordinates required');
+            }
+
+            const estimate = await tripService.estimateTrip({
+                pickupLat: Number(pickupLat), pickupLng: Number(pickupLng),
+                dropLat: Number(dropLat), dropLng: Number(dropLng)
+            });
+            res.status(200).json(estimate);
+        } catch (error) {
+            next(error);
+        }
+    }
+
     static async requestRide(req: Request, res: Response, next: NextFunction) {
         try {
             const userId = req.user!.userId;

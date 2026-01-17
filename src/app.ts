@@ -9,6 +9,7 @@ import userRoutes from './modules/user/user.routes';
 import captainRoutes from './modules/captain/captain.routes';
 import locationRoutes from './modules/location/location.routes';
 import tripRoutes from './modules/trip/trip.routes';
+import paymentRoutes from './modules/payment/payment.routes';
 
 export const createApp = () => {
     const app = express();
@@ -31,6 +32,7 @@ export const createApp = () => {
     app.use('/captain', captainRoutes);
     app.use('/location', locationRoutes);
     app.use('/trip', tripRoutes);
+    app.use('/payment', paymentRoutes);
 
     // Error Handling
     app.use((req, res, next) => {

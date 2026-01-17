@@ -6,6 +6,22 @@ const errors_1 = require("../../utils/errors");
 const client_1 = require("@prisma/client");
 const captain_service_1 = require("../captain/captain.service");
 class TripService {
+    async estimateTrip(data) {
+        const { pickupLat, pickupLng, dropLat, dropLng } = data;
+        // Get Distance & Duration
+        const { distanceKm, durationMins } = await mapsService.getDistanceDuration(pickupLat, pickupLng, dropLat, dropLng);
+        // Calculate Fares for different vehicles
+        const bikeFare = this.calculateFare(distanceKm, durationMins, 'BIKE');
+        const autoFare = this.calculateFare(distanceKm, durationMins, 'AUTO');
+        return {
+            distanceKm,
+            durationMins,
+            fares: {
+                bike: bikeFare,
+                auto: autoFare
+            }
+        };
+    }
     async createTrip(userId, data) {
         const { mapsService } = require('../maps/maps.service');
         // Calculate real distance/time

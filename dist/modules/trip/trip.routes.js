@@ -6,6 +6,7 @@ const auth_middleware_1 = require("../../middlewares/auth.middleware");
 const router = (0, express_1.Router)();
 router.use(auth_middleware_1.authMiddleware);
 // User Routes
+router.post('/estimate', (0, auth_middleware_1.requireRole)(['USER']), trip_controller_1.TripController.estimateRide);
 router.post('/request', (0, auth_middleware_1.requireRole)(['USER']), trip_controller_1.TripController.requestRide);
 router.get('/:id', trip_controller_1.TripController.getTrip);
 // Captain Routes

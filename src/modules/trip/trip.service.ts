@@ -5,6 +5,50 @@ import { captainService } from '../captain/captain.service';
 
 export class TripService {
 
+    async estimateTrip(data: { pickupLat: number; pickupLng: number; dropLat: number; dropLng: number }) {
+        const { pickupLat, pickupLng, dropLat, dropLng } = data;
+
+        // Mock Maps Service (Since real one is not implemented/imported)
+        const mapsService = {
+            getDistanceDuration: async (pLat: number, pLng: number, dLat: number, dLng: number) => {
+                // Simple Haversine Distance
+                const R = 6371;
+                const dLatRad = (dLat - pLat) * (Math.PI / 180);
+                const dLonRad = (dLng - pLng) * (Math.PI / 180);
+                const a =
+                    Math.sin(dLatRad / 2) * Math.sin(dLatRad / 2) +
+                    Math.cos(pLat * (Math.PI / 180)) * Math.cos(dLat * (Math.PI / 180)) *
+                    Math.sin(dLonRad / 2) * Math.sin(dLonRad / 2);
+                const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+                const distanceKm = R * c;
+
+                // Assume avg speed 20km/h
+                const durationMins = (distanceKm / 20) * 60;
+
+                return { distanceKm, durationMins };
+            }
+        };
+
+        // Get Distance & Duration
+        const { distanceKm, durationMins } = await mapsService.getDistanceDuration(
+            pickupLat, pickupLng,
+            dropLat, dropLng
+        );
+
+        // Calculate Fares for different vehicles
+        const bikeFare = this.calculateFare(distanceKm, durationMins, 'BIKE');
+        const autoFare = this.calculateFare(distanceKm, durationMins, 'AUTO');
+
+        return {
+            distanceKm,
+            durationMins,
+            fares: {
+                bike: bikeFare,
+                auto: autoFare
+            }
+        };
+    }
+
     async createTrip(userId: string, data: {
         pickupLat: number; pickupLng: number; pickupAddress?: string;
         dropLat: number; dropLng: number; dropAddress?: string;
@@ -101,6 +145,16 @@ export class TripService {
 
             return dist <= radiusKm;
         });
+    }
+
+    // Helper: Calculate Fare
+    calculateFare(distanceKm: number, durationMins: number, vehicleType: 'BIKE' | 'AUTO'): number {
+        const rates = {
+            BIKE: { base: 20, perKm: 10, perMin: 1 },
+            AUTO: { base: 30, perKm: 15, perMin: 2 }
+        };
+        const rate = rates[vehicleType] || rates.BIKE;
+        return Math.ceil(rate.base + (distanceKm * rate.perKm) + (durationMins * rate.perMin));
     }
 
     async acceptTrip(tripId: string, captainId: string) {

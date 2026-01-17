@@ -34,7 +34,8 @@ export class AuthService {
         const { notificationService } = require('../notification/notification.service');
         await notificationService.sendSMS(phone, `Welcome to Rapido Clone, ${name}!`);
 
-        return this.generateTokens({ userId: user.id, role: 'USER' });
+        const tokens = this.generateTokens({ userId: user.id, role: 'USER' });
+        return { user, ...tokens };
     }
 
     async loginUser(phone: string) {
@@ -42,7 +43,8 @@ export class AuthService {
         if (!user) {
             throw new NotFoundError('User not found');
         }
-        return this.generateTokens({ userId: user.id, role: 'USER' });
+        const tokens = this.generateTokens({ userId: user.id, role: 'USER' });
+        return { user, ...tokens };
     }
 
     // --- Captain Auth ---

@@ -15,6 +15,7 @@ const user_routes_1 = __importDefault(require("./modules/user/user.routes"));
 const captain_routes_1 = __importDefault(require("./modules/captain/captain.routes"));
 const location_routes_1 = __importDefault(require("./modules/location/location.routes"));
 const trip_routes_1 = __importDefault(require("./modules/trip/trip.routes"));
+const payment_routes_1 = __importDefault(require("./modules/payment/payment.routes"));
 const createApp = () => {
     const app = (0, express_1.default)();
     // Middlewares
@@ -33,6 +34,7 @@ const createApp = () => {
     app.use('/captain', captain_routes_1.default);
     app.use('/location', location_routes_1.default);
     app.use('/trip', trip_routes_1.default);
+    app.use('/payment', payment_routes_1.default);
     // Error Handling
     app.use((req, res, next) => {
         throw new errors_1.NotFoundError();

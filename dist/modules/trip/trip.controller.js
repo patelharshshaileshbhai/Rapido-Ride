@@ -5,6 +5,23 @@ const trip_service_1 = require("./trip.service");
 const errors_1 = require("../../utils/errors");
 class TripController {
     // USER
+    static async estimateRide(req, res, next) {
+        try {
+            const { pickupLat, pickupLng, dropLat, dropLng } = req.body;
+            if (!pickupLat || !pickupLng || !dropLat || !dropLng) {
+                // Mock behavior if coordinates missing (for purely text-based flow requests if needed, but let's enforce coord for now or mock in frontend)
+                // throw new BadRequestError('Coordinates required');
+            }
+            const estimate = await trip_service_1.tripService.estimateTrip({
+                pickupLat: Number(pickupLat), pickupLng: Number(pickupLng),
+                dropLat: Number(dropLat), dropLng: Number(dropLng)
+            });
+            res.status(200).json(estimate);
+        }
+        catch (error) {
+            next(error);
+        }
+    }
     static async requestRide(req, res, next) {
         try {
             const userId = req.user.userId;

@@ -7,6 +7,7 @@ const router = Router();
 router.use(authMiddleware);
 
 // User Routes
+router.post('/estimate', requireRole(['USER']), TripController.estimateRide);
 router.post('/request', requireRole(['USER']), TripController.requestRide);
 router.get('/:id', TripController.getTrip);
 

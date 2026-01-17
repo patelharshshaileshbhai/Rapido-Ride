@@ -34,14 +34,16 @@ class AuthService {
         // Send Welcome SMS
         const { notificationService } = require('../notification/notification.service');
         await notificationService.sendSMS(phone, `Welcome to Rapido Clone, ${name}!`);
-        return this.generateTokens({ userId: user.id, role: 'USER' });
+        const tokens = this.generateTokens({ userId: user.id, role: 'USER' });
+        return { user, ...tokens };
     }
     async loginUser(phone) {
         const user = await db_1.prisma.user.findUnique({ where: { phone } });
         if (!user) {
             throw new errors_1.NotFoundError('User not found');
         }
-        return this.generateTokens({ userId: user.id, role: 'USER' });
+        const tokens = this.generateTokens({ userId: user.id, role: 'USER' });
+        return { user, ...tokens };
     }
     // --- Captain Auth ---
     async registerCaptain(data) {
